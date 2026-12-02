@@ -16,6 +16,43 @@ import sys
 import textwrap
 
 OUT = sys.argv[1]
+
+# Write in place and only what changed: the Bruno app watches these files, and deleting and recreating a folder
+# within milliseconds makes it lose requests. Stale files are removed at the end (sweep()).
+WRITTEN = set()
+
+
+class out:
+    def __init__(self, path):
+        self.path, self.parts = path, []
+
+    def __enter__(self):
+        return self
+
+    def write(self, text):
+        self.parts.append(text)
+
+    def __exit__(self, *exc):
+        text = "".join(self.parts)
+        WRITTEN.add(os.path.abspath(self.path))
+        try:
+            with open(self.path) as f:
+                if f.read() == text:
+                    return
+        except FileNotFoundError:
+            pass
+        with open(self.path, "w") as f:
+            f.write(text)
+
+
+def sweep():
+    """Removes request files (and numbered folders) this run did not write."""
+    for path in glob.glob(os.path.join(OUT, "[0-9][0-9]-*", "*.yml")):
+        if os.path.abspath(path) not in WRITTEN:
+            os.remove(path)
+    for d in glob.glob(os.path.join(OUT, "[0-9][0-9]-*")):
+        if os.path.isdir(d) and not os.listdir(d):
+            os.rmdir(d)
 SU = [("X-Api-Key", "{{super_user_key}}")]
 DCP_CTX = "https://w3id.org/dspace-dcp/v1.0/dcp.jsonld"
 
@@ -79,15 +116,13 @@ def request(folder, seq, name, method, url, *, headers=(), body=None, form=None,
                 lines += [f"    - type: {kind}", "      code: |-", block(code, 8)]
     lines += ["", "settings:", "  encodeUrl: false", "  timeout: 0", "  followRedirects: true", "  maxRedirects: 5", "",
               "docs: |-", block(prose(docs), 2), ""]
-    with open(os.path.join(OUT, folder, f"{seq:02d}-{name}.yml"), "w") as f:
+    with out(os.path.join(OUT, folder, f"{seq:02d}-{name}.yml")) as f:
         f.write("\n".join(lines))
 
 
 def folder(name, seq, docs):
     os.makedirs(os.path.join(OUT, name), exist_ok=True)
-    for old in glob.glob(os.path.join(OUT, name, "*.yml")):
-        os.remove(old)
-    with open(os.path.join(OUT, name, "folder.yml"), "w") as f:
+    with out(os.path.join(OUT, name, "folder.yml")) as f:
         f.write("\n".join(["info:", f"  name: {name}", "  type: folder", f"  seq: {seq}", "", "request: {}", "", "docs:",
                            "  content: |-", block(prose(docs), 4), "  type: text/markdown", ""]))
 
@@ -711,6 +746,8 @@ env = [("identity_api", "http://127.0.0.1:17081/api/identity/v1"), ("credentials
        ("partner_did", "did:web:identityhub%3A7083:partner"), ("partner_bpn", "BPNL000000000003"),
        ("membership_scope", "org.eclipse.dspace.dcp.vc.type:MembershipCredential:read")]
 os.makedirs(os.path.join(OUT, "environments"), exist_ok=True)
-with open(os.path.join(OUT, "environments", "edc10-local.yml"), "w") as f:
+with out(os.path.join(OUT, "environments", "edc10-local.yml")) as f:
     f.write("# local test values only (stack.sh's super-user key and BDRS key)\nvariables:\n"
             + "".join(f"  - name: {k}\n    value: {v}\n" for k, v in env))
+
+sweep()
