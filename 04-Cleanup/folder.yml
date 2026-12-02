@@ -1,0 +1,13 @@
+info:
+  name: 04-Cleanup
+  type: folder
+  seq: 5
+
+request: {}
+
+docs:
+  content: |-
+    # 04 · Cleanup: Dave and Eve leave
+
+    Dave's issuance process stays at the issuer until it gives up (its retries end after 80 attempts).
+  type: text/markdown

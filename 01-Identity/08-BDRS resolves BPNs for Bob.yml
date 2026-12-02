@@ -1,0 +1,36 @@
+info:
+  name: 08-BDRS resolves BPNs for Bob
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{bdrs_directory}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{bob_vp}}"
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        if (!bru.getVar("bob_vp")) {
+          throw new Error("No presentation yet: send 01-Identity/05 to 07 first.");
+        }
+    - type: tests
+      code: |-
+        const dir = res.getBody() || {};
+        test("status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("Alice's BPN → Alice's DID", function () { expect(dir[bru.getEnvVar("consumer_bpn")]).to.equal(bru.getEnvVar("consumer_did")); });
+        test("Charlie's BPN → Charlie's DID", function () { expect(dir[bru.getEnvVar("partner_bpn")]).to.equal(bru.getEnvVar("partner_did")); });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **Who:** Bob → BDRS directory API (`GET /api/directory/bpn-directory`, `localhost:18582`).
+
+  **What:** BDRS answers only Catena-X **members**: the bearer token is the presentation of 07. BDRS checks it like a connector would (signatures, issuer, status list) and returns the BPN → DID map (gzip). This is how a Tractus-X connector learns that `BPNL000000000002` is `did:web:identityhub%3A7083:consumer`.

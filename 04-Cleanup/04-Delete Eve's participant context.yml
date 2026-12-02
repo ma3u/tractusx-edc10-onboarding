@@ -1,0 +1,26 @@
+info:
+  name: 04-Delete Eve's participant context
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: "{{identity_api}}/participants/{{eve_ctx}}"
+  headers:
+    - name: X-Api-Key
+      value: "{{super_user_key}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("deleted (204)", function () { expect(res.getStatus()).to.equal(204); });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **What:** Eve's keys, DID document and STS account are gone.

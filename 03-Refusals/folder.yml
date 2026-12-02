@@ -1,0 +1,21 @@
+info:
+  name: 03-Refusals
+  type: folder
+  seq: 4
+
+request: {}
+
+docs:
+  content: |-
+    # 03 · Refusals: what must **not** work
+
+    | Request | Expected |
+    |---|---|
+    | IdentityHub admin API without the key, with a wrong key | 401 |
+    | STS with a wrong client secret | 401 `invalid_client` |
+    | presentation query without a token | 401 |
+    | Dave's token at Bob's credential service | 401 |
+    | a credential request from a participant the issuer does not know | request `ERROR` (issuer answered 401) |
+    | BDRS directory without a presentation, with a made-up one | 401 |
+    | a DID nobody published | 404 |
+  type: text/markdown

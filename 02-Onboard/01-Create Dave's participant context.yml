@@ -1,0 +1,71 @@
+info:
+  name: 01-Create Dave's participant context
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{identity_api}}/participants"
+  headers:
+    - name: X-Api-Key
+      value: "{{super_user_key}}"
+  body:
+    type: json
+    data: |-
+      {
+        "participantContextId": "{{dave_ctx}}",
+        "did": "{{dave_did}}",
+        "active": true,
+        "provisionStsAccount": true,
+        "keys": [
+          {
+            "keyId": "{{dave_did}}#key-1",
+            "privateKeyAlias": "{{dave_ctx}}-private-key",
+            "keyGeneratorParams": { "algorithm": "EC", "curve": "secp256r1" },
+            "active": true
+          }
+        ],
+        "serviceEndpoints": [
+          {
+            "id": "credential-service",
+            "type": "CredentialService",
+            "serviceEndpoint": "http://identityhub:7082/api/credentials/v1/participants/{{dave_ctx}}"
+          }
+        ]
+      }
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // fresh ids for every run
+        const run = Date.now().toString(36);
+        bru.setVar("run_id", run);
+        bru.setVar("dave_ctx", "dave-" + run);
+        bru.setVar("dave_did", "did:web:identityhub%3A7083:dave-" + run);
+        bru.setVar("dave_holder_id", "dave-" + run);
+        bru.setVar("dave_bpn", "BPNL" + ("000000000000" + run.toUpperCase()).slice(-12));
+        bru.setVar("eve_ctx", "eve-" + run);
+        bru.setVar("eve_did", "did:web:identityhub%3A7083:eve-" + run);
+        ["dave_sts_secret", "dave_holder_pid", "eve_holder_pid"].forEach(function (v) { bru.setVar(v, ""); });
+    - type: tests
+      code: |-
+        const b = res.getBody() || {};
+        test("created (200)", function () { expect(res.getStatus()).to.equal(200); });
+        test("the STS client id is Dave's DID", function () { expect(b.clientId).to.equal(bru.getVar("dave_did")); });
+        test("an STS client secret and an API key for Dave", function () {
+          expect(b.clientSecret).to.be.a("string").and.not.empty;
+          expect(b.apiKey).to.be.a("string").and.not.empty;
+        });
+        bru.setVar("dave_sts_secret", b.clientSecret);
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **Who:** the operator → IdentityHub (`POST /v1/participants`).
+
+  **What:** one call creates Dave's **participant context**: an EC key pair (the private key stays in IdentityHub's vault), the DID document with that key and his credential service, and an **STS account**. The answer holds the STS client secret (Dave's connector would need it) and Dave's own API key for the Identity API.

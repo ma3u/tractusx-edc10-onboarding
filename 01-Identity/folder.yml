@@ -1,0 +1,26 @@
+info:
+  name: 01-Identity
+  type: folder
+  seq: 2
+
+request: {}
+
+docs:
+  content: |-
+    # 01 · Identity: what Bob is, and how he proves it
+
+    **Actor: Bob** (`BPNL000000000001`, `did:web:identityhub%3A7083:provider`).
+
+    ```
+    01 Bob's DID document          keys and services anyone can resolve (did:web)
+    02 Bob's wallet                three credentials: Membership, BPN, DataExchangeGovernance (VCDM 2.0 JOSE)
+    03 the issuer's DID document   the key the credentials are signed with
+    04 the issuer's records        what it issued, to whom
+    05 STS: a self-issued token    with an access token for Bob's own credential service (bearer_access_scope)
+    06 STS: the token for a query  wraps that access token
+    07 DCP presentation query      Bob's credential service presents the MembershipCredential
+    08 BDRS directory              accepts the presentation and resolves BPNs to DIDs
+    ```
+
+    05 to 08 is what Bob's connector does before it asks BDRS who a BPN is.
+  type: text/markdown

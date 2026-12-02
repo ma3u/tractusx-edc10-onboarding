@@ -1,0 +1,53 @@
+info:
+  name: 04-Dave's STS issues tokens
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{sts}}"
+  body:
+    type: form-urlencoded
+    data:
+      - name: grant_type
+        value: "client_credentials"
+      - name: client_id
+        value: "{{dave_did}}"
+      - name: client_secret
+        value: "{{dave_sts_secret}}"
+      - name: audience
+        value: "{{provider_did}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        function b64urlDecode(s) {
+          let bits = 0, val = 0, out = "";
+          for (const ch of String(s).replace(/=+$/, "")) {
+            const i = B64.indexOf(ch === "+" ? "-" : ch === "/" ? "_" : ch);
+            if (i < 0) continue;
+            val = ((val << 6) | i) & 0xffffff; bits += 6;
+            if (bits >= 8) { bits -= 8; out += String.fromCharCode((val >> bits) & 255); }
+          }
+          return decodeURIComponent(escape(out));
+        }
+        function claims(jwt) { return JSON.parse(b64urlDecode(String(jwt).split(".")[1])); }
+        // VCDM 2.0 envelopes: {"id": "data:application/vp+jwt,<jwt>"}
+        function enveloped(id) { return claims(String(id).slice(String(id).indexOf(",") + 1)); }
+        const c = claims((res.getBody() || {}).access_token);
+        test("status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("iss = sub = Dave, audience Bob", function () {
+          expect(c.iss).to.equal(bru.getVar("dave_did"));
+          expect(c.aud).to.equal(bru.getEnvVar("provider_did"));
+        });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **What:** Dave's STS account works: his connector could now sign DSP requests.

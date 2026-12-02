@@ -1,0 +1,35 @@
+info:
+  name: 02-Publish Dave's DID
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{identity_api}}/participants/{{dave_ctx}}/dids/publish"
+  headers:
+    - name: X-Api-Key
+      value: "{{super_user_key}}"
+  body:
+    type: json
+    data: |-
+      { "did": "{{dave_did}}" }
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        if (!bru.getVar("dave_ctx")) {
+          throw new Error("No participant yet: send 02-Onboard/01 first.");
+        }
+    - type: tests
+      code: |-
+        test("published (204)", function () { expect(res.getStatus()).to.equal(204); });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **What:** a DID document is resolvable only once it is **published**.

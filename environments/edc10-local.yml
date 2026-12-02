@@ -1,0 +1,38 @@
+# local test values only (stack.sh's super-user key and BDRS key)
+variables:
+  - name: identity_api
+    value: http://127.0.0.1:17081/api/identity/v1
+  - name: credentials_api
+    value: http://127.0.0.1:17082/api/credentials/v1
+  - name: did_web
+    value: http://127.0.0.1:17083
+  - name: sts
+    value: http://127.0.0.1:17084/api/sts/token
+  - name: issuer_admin
+    value: http://127.0.0.1:10013/api/admin/v1/participants/issuer
+  - name: issuer_did_web
+    value: http://127.0.0.1:10016
+  - name: issuer_did
+    value: did:web:issuerservice%3A10016:issuer
+  - name: bdrs_mgmt
+    value: http://127.0.0.1:18581/api/management/bpn-directory
+  - name: bdrs_directory
+    value: http://127.0.0.1:18582/api/directory/bpn-directory
+  - name: super_user_key
+    value: c3VwZXItdXNlcg==.c3VwZXItc2VjcmV0LWtleQo=
+  - name: bdrs_api_key
+    value: password
+  - name: provider_did
+    value: did:web:identityhub%3A7083:provider
+  - name: provider_bpn
+    value: BPNL000000000001
+  - name: consumer_did
+    value: did:web:identityhub%3A7083:consumer
+  - name: consumer_bpn
+    value: BPNL000000000002
+  - name: partner_did
+    value: did:web:identityhub%3A7083:partner
+  - name: partner_bpn
+    value: BPNL000000000003
+  - name: membership_scope
+    value: org.eclipse.dspace.dcp.vc.type:MembershipCredential:read

@@ -1,0 +1,44 @@
+opencollection: 1.0.0
+
+info:
+  name: Tractus-X EDC 1.0 Onboarding and Identity
+docs:
+  content: |-
+      # Onboarding and identity on Tractus-X EDC 1.0
+
+      The identity layer under the connectors: **IdentityHub** (participant contexts, DID documents, STS, the DCP credential service), the **IssuerService** (DCP issuance) and **BDRS** (BPN → DID). Bob (provider, `BPNL000000000001`) shows how a participant proves who he is; the operator onboards a new participant, **Dave**, and the refusals show what must not work.
+
+      Everything runs on the local **Tractus-X EDC 1.0 stack** (`edc-1.0-stack/`, docker compose project `tx-edc10`): IdentityHub and IssuerService 1.0, BDRS 0.12, credentials in VCDM 2.0 JOSE.
+
+      ## How to use it
+      1. Start the stack: `edc-1.0-stack/stack.sh up`.
+      2. Run `tools/sync-secrets.sh` (writes Bob's STS secret, new on every `stack.sh up`, into `.env`).
+      3. Select the environment **edc10-local** (top right).
+      4. **Runner → Run** (33 requests, about 5 s), or request by request: 00 → 01 → 02 → 03 → 04. Each request's **Docs** tab explains it; **Tests** shows what was checked.
+
+      From the command line: `bru run --env edc10-local --sandbox safe`.
+
+      ## What is tested
+
+      | Folder | Positive / negative | Checks |
+      |---|---|---|
+      | 00-Preflight | positive | IdentityHub, issuer and BDRS know Bob, Alice and Charlie |
+      | 01-Identity | positive | Bob's DID document, his three credentials (VCDM 2.0 JOSE), the issuer's DID and records, STS tokens, a DCP presentation query, BDRS directory with Bob's presentation |
+      | 02-Onboard | positive | Dave: participant context, DID published and resolvable, STS, holder at the issuer, credential request (approved without claims, so no credential), BPN in BDRS and resolvable |
+      | 03-Refusals | negative | admin API without/wrong key, STS wrong secret, presentation query without token or with another participant's token, credential request of an unknown holder, BDRS without/with a made-up presentation, unpublished DID |
+      | 04-Cleanup | positive | Dave and Eve removed from BDRS, issuer and IdentityHub |
+
+      ## Words
+      - **DID (did:web)**: a participant's id, resolvable to a document with its public keys and services.
+      - **Participant context**: one participant's keys, DID, STS account and credentials in IdentityHub.
+      - **STS**: Secure Token Service; signs self-issued ID tokens with the participant's key.
+      - **DCP**: Decentralized Claims Protocol; how a verifier asks a holder's credential service for a presentation, and how a holder asks an issuer for a credential.
+      - **Verifiable presentation (VP)**: a holder-signed envelope around credentials; VCDM 2.0 envelopes each one as a JWT.
+      - **BDRS**: BPN-DID Resolution Service; members fetch the BPN → DID map with their membership presentation.
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

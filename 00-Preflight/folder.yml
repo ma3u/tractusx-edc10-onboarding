@@ -1,0 +1,15 @@
+info:
+  name: 00-Preflight
+  type: folder
+  seq: 1
+
+request: {}
+
+docs:
+  content: |-
+    # 00 · Preflight: is the identity layer up?
+
+    `stack.sh up` onboarded Bob (provider), Alice (consumer) and Charlie (partner): IdentityHub holds their participant contexts, the IssuerService knows them as holders, and BDRS maps their BPNs to their DIDs.
+
+    The positive DCP requests of 01 act as Bob and need his STS client secret. `stack.sh up` generates it anew every time: run `tools/sync-secrets.sh` after every `stack.sh up` (it writes `.env`, which git ignores).
+  type: text/markdown

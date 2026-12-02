@@ -1,0 +1,63 @@
+info:
+  name: 05-The issuer refuses a holder it does not know
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{identity_api}}/participants/{{eve_ctx}}/credentials/request"
+  headers:
+    - name: X-Api-Key
+      value: "{{super_user_key}}"
+  body:
+    type: json
+    data: |-
+      {
+        "issuerDid": "{{issuer_did}}",
+        "credentials": [ { "format": "VC2_0_JOSE", "type": "MembershipCredential", "id": "membership-credential" } ]
+      }
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        if (!bru.getVar("eve_ctx")) {
+          throw new Error("No run ids yet: run 02-Onboard first.");
+        }
+        // Eve gets a participant context and a published DID, but is never registered at the issuer
+        const su = { "X-Api-Key": bru.getEnvVar("super_user_key"), "Content-Type": "application/json" };
+        const did = bru.getVar("eve_did"), ctx = bru.getVar("eve_ctx");
+        await bru.sendRequest({ method: "POST", url: bru.getEnvVar("identity_api") + "/participants", headers: su, data: {
+          participantContextId: ctx, did: did, active: true, provisionStsAccount: true,
+          keys: [ { keyId: did + "#key-1", privateKeyAlias: ctx + "-private-key", keyGeneratorParams: { algorithm: "EC", curve: "secp256r1" }, active: true } ],
+          serviceEndpoints: [ { id: "credential-service", type: "CredentialService", serviceEndpoint: "http://identityhub:7082/api/credentials/v1/participants/" + ctx } ]
+        } });
+        await bru.sendRequest({ method: "POST", url: bru.getEnvVar("identity_api") + "/participants/" + ctx + "/dids/publish", headers: su, data: { did: did } });
+    - type: after-response
+      code: |-
+        const loc = res.getHeader("location") || "";
+        const pid = loc.slice(loc.lastIndexOf("/") + 1);
+        let status = "";
+        for (let i = 0; i < 15 && ["ERROR", "ISSUED"].indexOf(status) < 0; i++) {
+          await bru.sleep(1000);
+          const r = await bru.sendRequest({
+            method: "GET",
+            url: bru.getEnvVar("identity_api") + "/participants/" + bru.getVar("eve_ctx") + "/credentials/request/" + pid,
+            headers: { "X-Api-Key": bru.getEnvVar("super_user_key") }
+          });
+          status = (r && r.data && r.data.status) || "";
+        }
+        bru.setVar("eve_request_status", status);
+    - type: tests
+      code: |-
+        test("IdentityHub accepts the request (201)", function () { expect(res.getStatus()).to.equal(201); });
+        test("the issuer refuses it: request in ERROR", function () { expect(bru.getVar("eve_request_status")).to.equal("ERROR"); });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **What:** Eve has keys and a published DID, but the issuer never registered her as a holder. The issuer answers her DCP credential request with 401 and IdentityHub marks the request `ERROR`. (Dave, a known holder without claims, is approved instead: 02/07.)

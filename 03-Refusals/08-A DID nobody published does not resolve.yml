@@ -1,0 +1,26 @@
+info:
+  name: 08-A DID nobody published does not resolve
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{did_web}}/nobody-{{run_id}}/did.json"
+  headers:
+    - name: Host
+      value: "identityhub:7083"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("404", function () { expect(res.getStatus()).to.equal(404); });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **What:** IdentityHub serves only published DID documents.

@@ -1,0 +1,29 @@
+info:
+  name: 03-Dave's DID document resolves
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{did_web}}/{{dave_ctx}}/did.json"
+  headers:
+    - name: Host
+      value: "identityhub:7083"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const doc = res.getBody() || {};
+        test("status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("id is Dave's DID", function () { expect(doc.id).to.equal(bru.getVar("dave_did")); });
+        test("Dave's public key", function () { expect(doc.verificationMethod[0].id).to.equal(bru.getVar("dave_did") + "#key-1"); });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **What:** from now on anyone can check what Dave signs.

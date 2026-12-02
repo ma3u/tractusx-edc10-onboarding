@@ -1,0 +1,61 @@
+info:
+  name: 06-Bob wraps the access token for a query
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{sts}}"
+  body:
+    type: form-urlencoded
+    data:
+      - name: grant_type
+        value: "client_credentials"
+      - name: client_id
+        value: "{{provider_did}}"
+      - name: client_secret
+        value: "{{process.env.PROVIDER_STS_SECRET}}"
+      - name: audience
+        value: "{{provider_did}}"
+      - name: token
+        value: "{{bob_access_token}}"
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        if (!bru.getVar("bob_access_token")) {
+          throw new Error("No access token yet: send 01-Identity/05 first.");
+        }
+    - type: tests
+      code: |-
+        const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        function b64urlDecode(s) {
+          let bits = 0, val = 0, out = "";
+          for (const ch of String(s).replace(/=+$/, "")) {
+            const i = B64.indexOf(ch === "+" ? "-" : ch === "/" ? "_" : ch);
+            if (i < 0) continue;
+            val = ((val << 6) | i) & 0xffffff; bits += 6;
+            if (bits >= 8) { bits -= 8; out += String.fromCharCode((val >> bits) & 255); }
+          }
+          return decodeURIComponent(escape(out));
+        }
+        function claims(jwt) { return JSON.parse(b64urlDecode(String(jwt).split(".")[1])); }
+        // VCDM 2.0 envelopes: {"id": "data:application/vp+jwt,<jwt>"}
+        function enveloped(id) { return claims(String(id).slice(String(id).indexOf(",") + 1)); }
+        const t = (res.getBody() || {}).access_token;
+        test("status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("the token claim is the access token from 05", function () { expect(claims(t).token).to.equal(bru.getVar("bob_access_token")); });
+        bru.setVar("bob_query_token", t);
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **Who:** the verifier → its STS. Here Bob plays both sides: he queries his own credential service, as BDRS clients do.
+
+  **What:** a presentation query must be authorised by a self-issued token of the **caller** that carries the holder's
+  **access token** (`token`). Normally the caller is the other connector; for BDRS the connector asks for a presentation of its own MembershipCredential, so caller and holder are the same.

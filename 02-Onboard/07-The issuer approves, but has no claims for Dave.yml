@@ -1,0 +1,58 @@
+info:
+  name: 07-The issuer approves, but has no claims for Dave
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{issuer_admin}}/issuanceprocesses/query"
+  headers:
+    - name: X-Api-Key
+      value: "{{super_user_key}}"
+  body:
+    type: json
+    data: |-
+      { "filterExpression": [ { "operandLeft": "holderPid", "operator": "=", "operandRight": "{{dave_holder_pid}}" } ] }
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        if (!bru.getVar("dave_holder_pid")) {
+          throw new Error("No credential request yet: send 02-Onboard/06 first.");
+        }
+    - type: after-response
+      code: |-
+        // the issuer works asynchronously: ask until the process is APPROVED (or delivered), up to 10 times
+        let rows = res.getBody() || [];
+        for (let i = 0; i < 10 && !(rows[0] && ["APPROVED", "DELIVERED"].indexOf(rows[0].state) >= 0); i++) {
+          await bru.sleep(1000);
+          const r = await bru.sendRequest({
+            method: "POST",
+            url: bru.getEnvVar("issuer_admin") + "/issuanceprocesses/query",
+            headers: { "X-Api-Key": bru.getEnvVar("super_user_key"), "Content-Type": "application/json" },
+            data: { filterExpression: [ { operandLeft: "holderPid", operator: "=", operandRight: bru.getVar("dave_holder_pid") } ] }
+          });
+          rows = (r && r.data) || [];
+        }
+        bru.setVar("dave_process", JSON.stringify(rows[0] || {}));
+    - type: tests
+      code: |-
+        const p = JSON.parse(bru.getVar("dave_process") || "{}");
+        test("status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("the issuer has a process for Dave's request", function () { expect(p.holderId).to.equal(bru.getVar("dave_holder_id")); });
+        test("APPROVED, not DELIVERED", function () { expect(p.state).to.equal("APPROVED"); });
+        test("with no attested claims", function () { expect(p.claims).to.eql({}); });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **Who:** the operator → IssuerService admin API (`POST /v1/participants/issuer/issuanceprocesses/query`).
+
+  **What:** the issuer accepted the request and ran its **attestation**: the database attestation looks up Dave's row in `custom_attestation_claims` and finds none, so the claims are empty. The credential definition maps `holder_identifier` and `member_of` into the credential and marks them required, so the issuer cannot build the credential. The process stays `APPROVED` and is retried.
+
+  **Finding:** IssuerService 1.0 approves a request whose attestation found nothing, instead of rejecting it; the holder is not told and keeps waiting (08).

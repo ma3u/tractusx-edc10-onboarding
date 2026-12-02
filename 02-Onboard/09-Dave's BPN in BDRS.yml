@@ -1,0 +1,32 @@
+info:
+  name: 09-Dave's BPN in BDRS
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{bdrs_mgmt}}"
+  headers:
+    - name: X-Api-Key
+      value: "{{bdrs_api_key}}"
+  body:
+    type: json
+    data: |-
+      { "bpn": "{{dave_bpn}}", "did": "{{dave_did}}" }
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("stored (204)", function () { expect(res.getStatus()).to.equal(204); });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **Who:** the operator → BDRS management API (`POST /api/management/bpn-directory`).
+
+  **What:** maps Dave's BPN to his DID, so policies with his BPN can be resolved.

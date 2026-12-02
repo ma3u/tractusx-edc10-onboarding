@@ -1,0 +1,26 @@
+info:
+  name: 02-Remove Dave as a holder
+  type: http
+  seq: 2
+
+http:
+  method: DELETE
+  url: "{{issuer_admin}}/holders/{{dave_holder_id}}"
+  headers:
+    - name: X-Api-Key
+      value: "{{super_user_key}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("removed (204)", function () { expect(res.getStatus()).to.equal(204); });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **What:** the issuer forgets Dave. (Holder ids that contain `%3A`, like a DID, cannot be deleted through the API: the web server refuses the encoded path. That is why Dave's holder id is not his DID.)

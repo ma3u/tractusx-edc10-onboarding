@@ -1,0 +1,70 @@
+info:
+  name: 05-Bob's STS issues a self-issued token
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{sts}}"
+  body:
+    type: form-urlencoded
+    data:
+      - name: grant_type
+        value: "client_credentials"
+      - name: client_id
+        value: "{{provider_did}}"
+      - name: client_secret
+        value: "{{process.env.PROVIDER_STS_SECRET}}"
+      - name: audience
+        value: "{{provider_did}}"
+      - name: bearer_access_scope
+        value: "{{membership_scope}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        function b64urlDecode(s) {
+          let bits = 0, val = 0, out = "";
+          for (const ch of String(s).replace(/=+$/, "")) {
+            const i = B64.indexOf(ch === "+" ? "-" : ch === "/" ? "_" : ch);
+            if (i < 0) continue;
+            val = ((val << 6) | i) & 0xffffff; bits += 6;
+            if (bits >= 8) { bits -= 8; out += String.fromCharCode((val >> bits) & 255); }
+          }
+          return decodeURIComponent(escape(out));
+        }
+        function claims(jwt) { return JSON.parse(b64urlDecode(String(jwt).split(".")[1])); }
+        // VCDM 2.0 envelopes: {"id": "data:application/vp+jwt,<jwt>"}
+        function enveloped(id) { return claims(String(id).slice(String(id).indexOf(",") + 1)); }
+        const t = (res.getBody() || {}).access_token;
+        const c = claims(t);
+        const inner = claims(c.token);
+        test("status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("self-issued: iss = sub = Bob's DID", function () {
+          expect(c.iss).to.equal(bru.getEnvVar("provider_did"));
+          expect(c.sub).to.equal(bru.getEnvVar("provider_did"));
+        });
+        test("valid for 5 minutes, with a unique jti", function () {
+          expect(c.exp - c.iat).to.equal(300);
+          expect(c.jti).to.be.a("string").and.not.empty;
+        });
+        test("carries an access token for Bob's credential service, scoped to the MembershipCredential", function () {
+          expect(inner.scope).to.equal(bru.getEnvVar("membership_scope"));
+          expect(inner.jti).to.match(/^accesstoken-/);
+        });
+        bru.setVar("bob_access_token", c.token);
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **Who:** Bob → IdentityHub's **STS** (`POST /api/sts/token`, OAuth2 client credentials, `localhost:17084`).
+
+  **What:** the Secure Token Service signs **self-issued ID tokens** with Bob's key. With `bearer_access_scope` it also puts an **access token** in the `token` claim: a permission for someone else to read Bob's MembershipCredential. Bob's connector sends such a token with every DSP request, and the other side uses the access token to ask Bob's credential service for a presentation.
+
+  **Look at:** the client secret comes from `.env` (`PROVIDER_STS_SECRET`), written by `tools/sync-secrets.sh`.

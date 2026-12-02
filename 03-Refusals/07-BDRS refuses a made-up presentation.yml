@@ -1,0 +1,26 @@
+info:
+  name: 07-BDRS refuses a made-up presentation
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{bdrs_directory}}"
+  headers:
+    - name: Authorization
+      value: "Bearer eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJpc3MiOiJkaWQ6d2ViOm1hbGxvcnkiLCJ0eXBlIjoiVmVyaWZpYWJsZVByZXNlbnRhdGlvbiJ9."
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("401", function () { expect(res.getStatus()).to.equal(401); });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **What:** an unsigned token that claims to be a presentation is refused.

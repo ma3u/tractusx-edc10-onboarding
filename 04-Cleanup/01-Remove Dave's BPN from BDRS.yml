@@ -1,0 +1,26 @@
+info:
+  name: 01-Remove Dave's BPN from BDRS
+  type: http
+  seq: 1
+
+http:
+  method: DELETE
+  url: "{{bdrs_mgmt}}/{{dave_bpn}}"
+  headers:
+    - name: X-Api-Key
+      value: "{{bdrs_api_key}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("removed (204)", function () { expect(res.getStatus()).to.equal(204); });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **What:** Dave's BPN no longer resolves.

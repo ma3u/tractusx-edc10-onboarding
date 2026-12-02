@@ -1,0 +1,37 @@
+info:
+  name: 01-IdentityHub knows the participants
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{identity_api}}/participants"
+  headers:
+    - name: X-Api-Key
+      value: "{{super_user_key}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const ids = (res.getBody() || []).map(function (p) { return p.participantContextId; });
+        test("status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("Bob, Alice and Charlie have participant contexts", function () {
+          expect(ids).to.include.members(["provider", "consumer", "partner"]);
+        });
+        test("Bob's STS secret is in .env (run tools/sync-secrets.sh after stack.sh up)", function () {
+          expect(bru.getProcessEnv("PROVIDER_STS_SECRET")).to.be.a("string").and.not.empty;
+        });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **Who:** the operator → IdentityHub's Identity API (`GET /v1/participants`, `localhost:17081`) with the super-user key.
+
+  **What:** a **participant context** is one participant's slice of IdentityHub: its keys, its DID document, its STS account and its credential store. One IdentityHub serves Bob, Alice and Charlie here.
+
+  **Look at:** the `super-user` context is the administrator; the API key of a participant context only manages that participant.

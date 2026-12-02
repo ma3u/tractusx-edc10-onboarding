@@ -1,0 +1,36 @@
+info:
+  name: 02-The issuer knows the holders
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{issuer_admin}}/holders/query"
+  headers:
+    - name: X-Api-Key
+      value: "{{super_user_key}}"
+  body:
+    type: json
+    data: |-
+      {}
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const dids = (res.getBody() || []).map(function (h) { return h.did; });
+        test("status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("Bob, Alice and Charlie are holders", function () {
+          expect(dids).to.include.members([bru.getEnvVar("provider_did"), bru.getEnvVar("consumer_did"), bru.getEnvVar("partner_did")]);
+        });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **Who:** the operator → the IssuerService admin API (`POST /v1/participants/issuer/holders/query`, `localhost:10013`).
+
+  **What:** the issuer issues credentials only to **holders** it knows. `stack.sh` registered the three DIDs and put their attestation claims (BPN, membership, framework agreement) into the issuer's database table.

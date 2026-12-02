@@ -1,0 +1,28 @@
+info:
+  name: 02-Onboard
+  type: folder
+  seq: 3
+
+request: {}
+
+docs:
+  content: |-
+    # 02 · Onboard: a new participant, Dave
+
+    **Actor: the operator**, onboarding **Dave** with fresh ids every run (`dave-<run>`).
+
+    ```
+    01 participant context   keys, DID, STS account   (IdentityHub)
+    02 publish the DID
+    03 the DID resolves
+    04 Dave's STS works
+    05 Dave becomes a holder at the issuer
+    06 Dave requests a MembershipCredential (DCP issuance)
+    07 the issuer approves, but has no claims for Dave
+    08 so Dave's wallet stays empty
+    09 Dave's BPN in BDRS
+    10 BDRS resolves it for Bob
+    ```
+
+    **What Bruno cannot do:** the issuer's attestation reads Dave's claims (BPN, membership) from a database table, which `stack.sh` fills with `psql`. Without that row the issuer approves the request but cannot build the credential (`Failed to apply mapping definition`, retried up to 80 times). 07 and 08 show exactly that: no credential without attested claims.
+  type: text/markdown

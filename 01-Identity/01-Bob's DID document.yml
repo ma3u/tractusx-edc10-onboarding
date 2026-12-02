@@ -1,0 +1,48 @@
+info:
+  name: 01-Bob's DID document
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{did_web}}/provider/did.json"
+  headers:
+    - name: Host
+      value: "identityhub:7083"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const doc = res.getBody() || {};
+        const vm = (doc.verificationMethod || [])[0] || {};
+        const services = {};
+        (doc.service || []).forEach(function (s) { services[s.type] = s.serviceEndpoint; });
+        test("status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("id is Bob's DID", function () { expect(doc.id).to.equal(bru.getEnvVar("provider_did")); });
+        test("one EC P-256 key", function () {
+          expect(vm.id).to.equal(bru.getEnvVar("provider_did") + "#key-1");
+          expect(vm.publicKeyJwk.kty).to.equal("EC");
+          expect(vm.publicKeyJwk.crv).to.equal("P-256");
+        });
+        test("only the public key: no private part (d) in the JWK", function () { expect(vm.publicKeyJwk).to.not.have.property("d"); });
+        test("the key may authenticate, assert and invoke (DCP 1.0, 4.3)", function () {
+          ["authentication", "assertionMethod", "capabilityInvocation"].forEach(function (rel) { expect(doc[rel]).to.include(vm.id); });
+        });
+        test("services: credential service and DSP endpoint", function () {
+          expect(services.CredentialService).to.equal("http://identityhub:7082/api/credentials/v1/participants/provider");
+          expect(services.DataService).to.equal("http://provider:8082/api/v1/dsp");
+        });
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  **Who:** anyone → IdentityHub's DID endpoint (`GET /provider/did.json`, `localhost:17083`).
+
+  **What:** `did:web:identityhub%3A7083:provider` resolves to `http://identityhub:7083/provider/did.json`. The document holds Bob's **public key** (to check his tokens and presentations) and his **services**: where his credential service is (DCP) and where his connector speaks DSP.
+
+  **Look at:** the `Host` header. IdentityHub finds the DID by host and path, so from this machine the request names the host the DID was published under (`identityhub:7083`).
