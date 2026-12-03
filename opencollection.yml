@@ -8,7 +8,7 @@ docs:
 
       The identity layer under the connectors: **IdentityHub** (participant contexts, DID documents, STS, the DCP credential service), the **IssuerService** (DCP issuance) and **BDRS** (BPN → DID). Bob (provider, `BPNL000000000001`) shows how a participant proves who he is; the operator onboards a new participant, **Dave**, and the refusals show what must not work.
 
-      Everything runs on the local **Tractus-X EDC 1.0 stack** (`edc-1.0-stack/`, docker compose project `tx-edc10`): IdentityHub and IssuerService 1.0, BDRS 0.12, credentials in VCDM 2.0 JOSE.
+      Everything runs on the local **Tractus-X EDC 1.0 stack** (`edc-1.0-stack/`, docker compose project `tractus-x-edc-1-0`): IdentityHub and IssuerService 1.0, BDRS 0.12, credentials in VCDM 2.0 JOSE.
 
       ## How to use it
       1. Start the stack: `edc-1.0-stack/stack.sh up`.
