@@ -2,6 +2,11 @@ info:
   name: 05-Bob's STS issues a self-issued token
   type: http
   seq: 5
+  tags:
+    - identity
+    - positive
+    - identityhub
+    - sts
 
 http:
   method: POST

@@ -2,13 +2,15 @@ info:
   name: 02-The issuer knows the holders
   type: http
   seq: 2
+  tags:
+    - smoke
+    - positive
+    - issuer
 
 http:
   method: POST
   url: "{{issuer_admin}}/holders/query"
-  headers:
-    - name: X-Api-Key
-      value: "{{super_user_key}}"
+  auth: inherit
   body:
     type: json
     data: |-

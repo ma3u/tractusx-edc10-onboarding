@@ -2,13 +2,15 @@ info:
   name: 03-Delete Dave's participant context
   type: http
   seq: 3
+  tags:
+    - cleanup
+    - positive
+    - identityhub
 
 http:
   method: DELETE
   url: "{{identity_api}}/participants/{{dave_ctx}}"
-  headers:
-    - name: X-Api-Key
-      value: "{{super_user_key}}"
+  auth: inherit
 
 runtime:
   scripts:

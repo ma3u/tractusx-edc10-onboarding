@@ -2,13 +2,15 @@ info:
   name: 04-Delete Eve's participant context
   type: http
   seq: 4
+  tags:
+    - cleanup
+    - negative
+    - identityhub
 
 http:
   method: DELETE
   url: "{{identity_api}}/participants/{{eve_ctx}}"
-  headers:
-    - name: X-Api-Key
-      value: "{{super_user_key}}"
+  auth: inherit
 
 runtime:
   scripts:

@@ -2,13 +2,15 @@ info:
   name: 08-Dave's wallet stays empty
   type: http
   seq: 8
+  tags:
+    - onboard
+    - negative
+    - identityhub
 
 http:
   method: GET
   url: "{{identity_api}}/participants/{{dave_ctx}}/credentials"
-  headers:
-    - name: X-Api-Key
-      value: "{{super_user_key}}"
+  auth: inherit
 
 runtime:
   scripts:

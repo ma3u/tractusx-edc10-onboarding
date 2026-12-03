@@ -2,6 +2,10 @@ info:
   name: 03-A presentation query needs a token
   type: http
   seq: 3
+  tags:
+    - negative
+    - identityhub
+    - dcp
 
 http:
   method: POST

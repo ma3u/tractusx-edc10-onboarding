@@ -2,6 +2,10 @@ info:
   name: 08-BDRS resolves BPNs for Bob
   type: http
   seq: 8
+  tags:
+    - identity
+    - positive
+    - bdrs
 
 http:
   method: GET

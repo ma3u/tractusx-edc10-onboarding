@@ -2,13 +2,19 @@ info:
   name: 03-BDRS knows the three BPNs
   type: http
   seq: 3
+  tags:
+    - smoke
+    - positive
+    - bdrs
 
 http:
   method: GET
   url: "{{bdrs_mgmt}}"
-  headers:
-    - name: X-Api-Key
-      value: "{{bdrs_api_key}}"
+  auth:
+    type: apikey
+    key: X-Api-Key
+    value: "{{bdrs_api_key}}"
+    placement: header
 
 runtime:
   scripts:

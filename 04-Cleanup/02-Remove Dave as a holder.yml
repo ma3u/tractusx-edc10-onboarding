@@ -2,13 +2,15 @@ info:
   name: 02-Remove Dave as a holder
   type: http
   seq: 2
+  tags:
+    - cleanup
+    - positive
+    - issuer
 
 http:
   method: DELETE
   url: "{{issuer_admin}}/holders/{{dave_holder_id}}"
-  headers:
-    - name: X-Api-Key
-      value: "{{super_user_key}}"
+  auth: inherit
 
 runtime:
   scripts:

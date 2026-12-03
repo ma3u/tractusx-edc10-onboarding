@@ -2,13 +2,15 @@ info:
   name: 07-The issuer approves, but has no claims for Dave
   type: http
   seq: 7
+  tags:
+    - onboard
+    - negative
+    - issuer
 
 http:
   method: POST
   url: "{{issuer_admin}}/issuanceprocesses/query"
-  headers:
-    - name: X-Api-Key
-      value: "{{super_user_key}}"
+  auth: inherit
   body:
     type: json
     data: |-

@@ -16,6 +16,8 @@ docs:
       3. Select the environment **edc10-local** (top right).
       4. **Runner → Run** (33 requests, about 5 s), or request by request: 00 → 01 → 02 → 03 → 04. Each request's **Docs** tab explains it; **Tests** shows what was checked.
 
+      Only a part: Runner → **Include / Exclude tags**: `smoke`, `identity`, exclude `negative`. The super-user key is set once, on the collection (*Auth*); BDRS requests carry their own. More in the README.
+
       From the command line: `bru run --env edc10-local --sandbox safe`.
 
       ## What is tested
@@ -36,6 +38,12 @@ docs:
       - **Verifiable presentation (VP)**: a holder-signed envelope around credentials; VCDM 2.0 envelopes each one as a JWT.
       - **BDRS**: BPN-DID Resolution Service; members fetch the BPN → DID map with their membership presentation.
   type: text/markdown
+request:
+  auth:
+    type: apikey
+    key: X-Api-Key
+    value: "{{super_user_key}}"
+    placement: header
 bundled: false
 extensions:
   bruno:

@@ -2,6 +2,10 @@ info:
   name: 08-A DID nobody published does not resolve
   type: http
   seq: 8
+  tags:
+    - negative
+    - identityhub
+    - did
 
 http:
   method: GET

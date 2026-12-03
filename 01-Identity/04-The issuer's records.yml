@@ -2,13 +2,15 @@ info:
   name: 04-The issuer's records
   type: http
   seq: 4
+  tags:
+    - identity
+    - positive
+    - issuer
 
 http:
   method: POST
   url: "{{issuer_admin}}/credentials/query"
-  headers:
-    - name: X-Api-Key
-      value: "{{super_user_key}}"
+  auth: inherit
   body:
     type: json
     data: |-

@@ -2,6 +2,11 @@ info:
   name: 01-Bob's DID document
   type: http
   seq: 1
+  tags:
+    - identity
+    - positive
+    - identityhub
+    - did
 
 http:
   method: GET

@@ -2,6 +2,11 @@ info:
   name: 04-Dave's STS issues tokens
   type: http
   seq: 4
+  tags:
+    - onboard
+    - positive
+    - identityhub
+    - sts
 
 http:
   method: POST

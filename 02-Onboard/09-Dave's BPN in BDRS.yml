@@ -2,13 +2,19 @@ info:
   name: 09-Dave's BPN in BDRS
   type: http
   seq: 9
+  tags:
+    - onboard
+    - positive
+    - bdrs
 
 http:
   method: POST
   url: "{{bdrs_mgmt}}"
-  headers:
-    - name: X-Api-Key
-      value: "{{bdrs_api_key}}"
+  auth:
+    type: apikey
+    key: X-Api-Key
+    value: "{{bdrs_api_key}}"
+    placement: header
   body:
     type: json
     data: |-

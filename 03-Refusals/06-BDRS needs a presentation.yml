@@ -2,6 +2,9 @@ info:
   name: 06-BDRS needs a presentation
   type: http
   seq: 6
+  tags:
+    - negative
+    - bdrs
 
 http:
   method: GET

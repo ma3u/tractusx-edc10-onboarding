@@ -2,13 +2,15 @@ info:
   name: 05-Dave becomes a holder at the issuer
   type: http
   seq: 5
+  tags:
+    - onboard
+    - positive
+    - issuer
 
 http:
   method: POST
   url: "{{issuer_admin}}/holders"
-  headers:
-    - name: X-Api-Key
-      value: "{{super_user_key}}"
+  auth: inherit
   body:
     type: json
     data: |-

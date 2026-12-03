@@ -2,13 +2,14 @@ info:
   name: 05-The issuer refuses a holder it does not know
   type: http
   seq: 5
+  tags:
+    - negative
+    - identityhub
 
 http:
   method: POST
   url: "{{identity_api}}/participants/{{eve_ctx}}/credentials/request"
-  headers:
-    - name: X-Api-Key
-      value: "{{super_user_key}}"
+  auth: inherit
   body:
     type: json
     data: |-

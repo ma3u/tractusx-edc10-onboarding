@@ -2,6 +2,9 @@ info:
   name: 01-IdentityHub admin API without the key
   type: http
   seq: 1
+  tags:
+    - negative
+    - identityhub
 
 http:
   method: GET

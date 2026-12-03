@@ -94,14 +94,47 @@ def prose(text):
     return "\n".join(out)
 
 
+# Tags for the Runner's and bru run's include / exclude filters (README: "Tags").
+FOLDER_TAGS = {"00-Preflight": ["smoke"], "01-Identity": ["identity"], "02-Onboard": ["onboard"],
+               "03-Refusals": [], "04-Cleanup": ["cleanup"]}
+# 04/04 removes Eve, whom the refusal 03/05 creates: it runs with the refusals
+NEGATIVE = {("02-Onboard", 7), ("02-Onboard", 8), ("04-Cleanup", 4)}
+COMPONENTS = [("{{identity_api}}", ["identityhub"]), ("{{credentials_api}}", ["identityhub", "dcp"]),
+              ("{{did_web}}", ["identityhub", "did"]), ("{{sts}}", ["identityhub", "sts"]),
+              ("{{issuer_admin}}", ["issuer"]), ("{{issuer_did_web}}", ["issuer", "did"]),
+              ("{{bdrs_mgmt}}", ["bdrs"]), ("{{bdrs_directory}}", ["bdrs"])]
+BDRS_KEY = ("X-Api-Key", "{{bdrs_api_key}}")
+
+
+def tags_for(folder, seq, url):
+    tags = list(FOLDER_TAGS.get(folder, []))
+    tags.append("negative" if folder == "03-Refusals" or (folder, seq) in NEGATIVE else "positive")
+    for prefix, comps in COMPONENTS:
+        if url.startswith(prefix):
+            tags += comps
+    return list(dict.fromkeys(tags))
+
+
 def request(folder, seq, name, method, url, *, headers=(), body=None, form=None, before=None, after=None, tests=None,
             docs=""):
-    lines = ["info:", f"  name: {seq:02d}-{name}", "  type: http", f"  seq: {seq}", "", "http:", f"  method: {method}",
-             f'  url: "{url}"']
+    # The super-user key of IdentityHub and IssuerService comes from the collection (Auth: API Key, inherited); BDRS
+    # requests carry their own key as request auth. Refusals that send a wrong key keep it as a plain header.
+    headers = [tuple(h) for h in headers]
+    auth = None
+    if tuple(SU[0]) in headers:
+        auth = ["  auth: inherit"]
+    elif BDRS_KEY in headers:
+        auth = ["  auth:", "    type: apikey", "    key: X-Api-Key", '    value: "{{bdrs_api_key}}"', "    placement: header"]
+    headers = [h for h in headers if h not in (tuple(SU[0]), BDRS_KEY)]
+    lines = ["info:", f"  name: {seq:02d}-{name}", "  type: http", f"  seq: {seq}", "  tags:"]
+    lines += [f"    - {tag}" for tag in tags_for(folder, seq, url)]
+    lines += ["", "http:", f"  method: {method}", f'  url: "{url}"']
     if headers:
         lines.append("  headers:")
         for k, v in headers:
             lines += [f"    - name: {k}", f'      value: "{v}"']
+    if auth:
+        lines += auth
     if body is not None:
         lines += ["  body:", "    type: json", "    data: |-", block(body, 6)]
     if form is not None:
@@ -123,7 +156,7 @@ def request(folder, seq, name, method, url, *, headers=(), body=None, form=None,
 def folder(name, seq, docs):
     os.makedirs(os.path.join(OUT, name), exist_ok=True)
     with out(os.path.join(OUT, name, "folder.yml")) as f:
-        f.write("\n".join(["info:", f"  name: {name}", "  type: folder", f"  seq: {seq}", "", "request: {}", "", "docs:",
+        f.write("\n".join(["info:", f"  name: {name}", "  type: folder", f"  seq: {seq}", "", "request:", "  auth: inherit", "", "docs:",
                            "  content: |-", block(prose(docs), 4), "  type: text/markdown", ""]))
 
 
