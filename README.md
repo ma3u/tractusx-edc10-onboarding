@@ -25,7 +25,7 @@ every time. Bruno reads it as `{{process.env.PROVIDER_STS_SECRET}}`.
 
 In the Bruno app (3.x): open this folder as a collection, select the environment **edc10-local**, then
 **Runner → Run**, or send the requests in order. Every request explains itself in its **Docs** tab; **Tests** shows
-what it checked. The collection's *Overview* has the words (DID, participant context, STS, DCP, VP, BDRS).
+what it checked. The collection's *Overview* has the words (DID, participant context, STS, DCP, VP, BDRS) and the acronyms of all collections.
 
 ## The folders
 
@@ -89,13 +89,14 @@ changed and removes what it no longer writes). Tags: `FOLDER_TAGS`, `NEGATIVE`, 
 `opencollection.yml`.
 
 The OpenAPI specs of IdentityHub (Identity, Credentials, Presentation API 1.0.0), IssuerService (Issuer Admin and
-Issuer API 1.0.0) and BDRS can be linked in Bruno's **API Specs** panel of the workspace.
+Issuer API 1.0.0) and BDRS are in the [Bruno workspace](https://github.com/ma3u/tractusx-bruno-workspace) (`specs/`): open it with *Open Workspace* and they show in the **API Specs** panel.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
 | STS answers 401 | Bob's secret changed with `stack.sh up`: `tools/sync-secrets.sh` |
+| BDRS answers 401 in 01/08 or 02/10 | Bob's presentation lives 60 s; both requests fetch a new one before they run. If it still fails, the STS secret is old: `tools/sync-secrets.sh` |
 | BDRS does not know the BPNs | BDRS was recreated: `./stack.sh bdrs` in the stack |
 | `02-Onboard` fails because Dave exists | an earlier run stopped half way: send `04-Cleanup` |
 | connection refused | `stack.sh up`; environment `edc10-local` |

@@ -18,8 +18,46 @@ runtime:
   scripts:
     - type: before-request
       code: |-
-        if (!bru.getVar("bob_vp")) {
-          throw new Error("No presentation of Bob yet: run 01-Identity first.");
+        const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        function b64urlDecode(s) {
+          let bits = 0, val = 0, out = "";
+          for (const ch of String(s).replace(/=+$/, "")) {
+            const i = B64.indexOf(ch === "+" ? "-" : ch === "/" ? "_" : ch);
+            if (i < 0) continue;
+            val = ((val << 6) | i) & 0xffffff; bits += 6;
+            if (bits >= 8) { bits -= 8; out += String.fromCharCode((val >> bits) & 255); }
+          }
+          return decodeURIComponent(escape(out));
+        }
+        function claims(jwt) { return JSON.parse(b64urlDecode(String(jwt).split(".")[1])); }
+        // VCDM 2.0 envelopes: {"id": "data:application/vp+jwt,<jwt>"}
+        function enveloped(id) { return claims(String(id).slice(String(id).indexOf(",") + 1)); }
+        const old = bru.getVar("bob_vp");
+        const fresh = old && claims(old).exp - Math.floor(Date.now() / 1000) > 10;
+        if (!fresh) {
+          if (!bru.getProcessEnv("PROVIDER_STS_SECRET")) {
+            throw new Error("No STS secret for Bob: run tools/sync-secrets.sh, then reopen the collection.");
+          }
+          const outer = (await bru.sendRequest({
+            method: "POST",
+            url: bru.getEnvVar("sts"),
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            data: "grant_type=" + encodeURIComponent("client_credentials") + "&" + "client_id=" + encodeURIComponent(bru.getEnvVar("provider_did")) + "&" + "client_secret=" + encodeURIComponent(bru.getProcessEnv("PROVIDER_STS_SECRET")) + "&" + "audience=" + encodeURIComponent(bru.getEnvVar("provider_did")) + "&" + "bearer_access_scope=" + encodeURIComponent(bru.getEnvVar("membership_scope"))
+          })).data.access_token;
+          const query = (await bru.sendRequest({
+            method: "POST",
+            url: bru.getEnvVar("sts"),
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            data: "grant_type=" + encodeURIComponent("client_credentials") + "&" + "client_id=" + encodeURIComponent(bru.getEnvVar("provider_did")) + "&" + "client_secret=" + encodeURIComponent(bru.getProcessEnv("PROVIDER_STS_SECRET")) + "&" + "audience=" + encodeURIComponent(bru.getEnvVar("provider_did")) + "&" + "token=" + encodeURIComponent(claims(outer).token)
+          })).data.access_token;
+          const r = await bru.sendRequest({
+            method: "POST",
+            url: bru.getEnvVar("credentials_api") + "/participants/provider/presentations/query",
+            headers: { "Authorization": "Bearer " + query, "Content-Type": "application/json" },
+            data: { "@context": [ "https://w3id.org/dspace-dcp/v1.0/dcp.jsonld" ], type: "PresentationQueryMessage", scope: [ bru.getEnvVar("membership_scope") ] }
+          });
+          bru.setVar("bob_vp", r.data.presentation[0]);
+          console.log(old ? "Bob's presentation had expired (it lives 60 s): fetched a new one" : "fetched Bob's presentation");
         }
     - type: tests
       code: |-
@@ -33,4 +71,4 @@ settings:
   maxRedirects: 5
 
 docs: |-
-  **What:** Bob's connector would now find Dave's DID by his BPN, through the same directory call as 01/08.
+  **What:** Bob's connector would now find Dave's DID by his BPN, through the same directory call as 01/08. Bob's presentation lives 60 s: the pre-request script gets a new one when it has expired.

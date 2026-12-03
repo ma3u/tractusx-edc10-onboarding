@@ -182,6 +182,31 @@ def sts_call(client_id_expr, secret_expr, audience_expr, extra):
   }})).data.access_token'''
 
 
+def fresh_bob_vp():
+    """JS for 01/08 and 02/10: Bob's presentation lives 60 s; get a new one (01/05-07 in one go) when it is
+    missing or about to expire. Sending the requests by hand in the app takes longer than that."""
+    return JWT + f'''
+const old = bru.getVar("bob_vp");
+const fresh = old && claims(old).exp - Math.floor(Date.now() / 1000) > 10;
+if (!fresh) {{
+  if (!bru.getProcessEnv("PROVIDER_STS_SECRET")) {{
+    throw new Error("No STS secret for Bob: run tools/sync-secrets.sh, then reopen the collection.");
+  }}
+  const outer = {sts_call('bru.getEnvVar("provider_did")', 'bru.getProcessEnv("PROVIDER_STS_SECRET")',
+                         'bru.getEnvVar("provider_did")', [("bearer_access_scope", 'bru.getEnvVar("membership_scope")')])};
+  const query = {sts_call('bru.getEnvVar("provider_did")', 'bru.getProcessEnv("PROVIDER_STS_SECRET")',
+                         'bru.getEnvVar("provider_did")', [("token", "claims(outer).token")])};
+  const r = await bru.sendRequest({{
+    method: "POST",
+    url: bru.getEnvVar("credentials_api") + "/participants/provider/presentations/query",
+    headers: {{ "Authorization": "Bearer " + query, "Content-Type": "application/json" }},
+    data: {{ "@context": [ "{DCP_CTX}" ], type: "PresentationQueryMessage", scope: [ bru.getEnvVar("membership_scope") ] }}
+  }});
+  bru.setVar("bob_vp", r.data.presentation[0]);
+  console.log(old ? "Bob's presentation had expired (it lives 60 s): fetched a new one" : "fetched Bob's presentation");
+}}'''
+
+
 QUERY = f'''{{
   "@context": [ "{DCP_CTX}" ],
   "type": "PresentationQueryMessage",
@@ -466,7 +491,7 @@ allows. VCDM 2.0 envelopes each one: a JWT whose `id` is `data:application/vp+jw
 """)
 request("01-Identity", 8, "BDRS resolves BPNs for Bob", "GET", "{{bdrs_directory}}",
         headers=[("Authorization", "Bearer {{bob_vp}}")],
-        before=need("bob_vp", "No presentation yet: send 01-Identity/05 to 07 first."),
+        before=fresh_bob_vp(),
         tests='''const dir = res.getBody() || {};
 test("status 200", function () { expect(res.getStatus()).to.equal(200); });
 test("Alice's BPN → Alice's DID", function () { expect(dir[bru.getEnvVar("consumer_bpn")]).to.equal(bru.getEnvVar("consumer_did")); });
@@ -477,6 +502,10 @@ test("Charlie's BPN → Charlie's DID", function () { expect(dir[bru.getEnvVar("
 **What:** BDRS answers only Catena-X **members**: the bearer token is the presentation of 07. BDRS checks it like a
 connector would (signatures, issuer, status list) and returns the BPN → DID map (gzip). This is how a Tractus-X
 connector learns that `BPNL000000000002` is `did:web:identityhub%3A7083:consumer`.
+
+**Look at:** a presentation is valid for **60 seconds** (`exp - iat`). When you send the requests by hand, 07's has
+usually expired by now and BDRS would answer 401; the pre-request script then gets a new one (05-07 in one go) and
+says so in the console. Connectors do the same: they ask for a presentation per BDRS call and cache the directory.
 """)
 
 # ---------------------------------------------------------------------------------------------------------------- 02
@@ -633,10 +662,10 @@ request("02-Onboard", 9, "Dave's BPN in BDRS", "POST", "{{bdrs_mgmt}}", headers=
 """)
 request("02-Onboard", 10, "BDRS resolves Dave's BPN for Bob", "GET", "{{bdrs_directory}}",
         headers=[("Authorization", "Bearer {{bob_vp}}")],
-        before=need("bob_vp", "No presentation of Bob yet: run 01-Identity first."),
+        before=fresh_bob_vp(),
         tests='''test("status 200", function () { expect(res.getStatus()).to.equal(200); });
 test("Dave's BPN → Dave's DID", function () { expect((res.getBody() || {})[bru.getVar("dave_bpn")]).to.equal(bru.getVar("dave_did")); });''',
-        docs="**What:** Bob's connector would now find Dave's DID by his BPN, through the same directory call as 01/08.")
+        docs="**What:** Bob's connector would now find Dave's DID by his BPN, through the same directory call as 01/08. Bob's presentation lives 60 s: the pre-request script gets a new one when it has expired.")
 
 # ---------------------------------------------------------------------------------------------------------------- 03
 folder("03-Refusals", 4, """
